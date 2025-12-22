@@ -1,0 +1,14 @@
+[package]
+name = "hello-bpf"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# eBPF 的核心库
+libbpf-rs = "0.24"
+# 用于简化错误处理
+anyhow = "1.0"
+
+[build-dependencies]
+# 这个工具会在编译 Rust 时自动编译你的 C 代码
+libbpf-cargo = "0.24"
