@@ -16,6 +16,8 @@ use libbpf_rs::RingBufferBuilder;
 struct Event {
     pid: u32,
     comm: [u8; 64],
+    arg1: [u8; 32],
+    arg2: [u8; 32],
 }
 
 fn handle_event(data: &[u8]) -> i32 {
@@ -26,9 +28,21 @@ fn handle_event(data: &[u8]) -> i32 {
     let event = unsafe { &*(data.as_ptr() as *const Event) };
     
     // 关键步骤：转换并清洗字符串
-    let comm = std::str::from_utf8(&event.comm)
+    // let comm = std::str::from_utf8(&event.comm)
+    //     .unwrap_or("unknown")
+    //     .trim_matches(char::from(0)); // 去除末尾所有的空字符
+
+    let parse_str = |data:&[u8]| {
+        std::str::from_utf8(data)
         .unwrap_or("unknown")
-        .trim_matches(char::from(0)); // 去除末尾所有的空字符
+        .trim_matches(char::from(0))
+        .to_string()
+    };
+    
+    let comm = parse_str(&event.comm);
+    let arg1 = parse_str(&event.arg1);
+    let arg2 = parse_str(&event.arg2);
+
 
     // 逻辑处理：简单的审计过滤
     let suspicious_apps = ["curl", "wget", "ssh", "scp"];
@@ -36,11 +50,10 @@ fn handle_event(data: &[u8]) -> i32 {
     
     // 判断comm是否包含suspicious_apps中的任何一个
     if suspicious_apps.iter().any(|app| comm.contains(app)) {
-        println!("⚠️  警报！发现可疑进程启动: PID {}, 命令: {}", event.pid, comm);
+        println!("⚠️  警报！发现可疑进程启动: PID {}, 命令: {}, arg1: {}, arg2: {}", event.pid, comm, arg1, arg2);
     } else {
-        println!("✅ 正常进程: PID {}, 命令: {}", event.pid, comm);
+        println!("✅ 正常进程: PID {}, 命令: {}, arg1: {}, arg2: {}", event.pid, comm, arg1, arg2);
     }
-
     0
 }
 
